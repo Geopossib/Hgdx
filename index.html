@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GDX Tech Build — Monetize Your Short-Form Vision</title>
+  <meta name="description" content="The world's fastest video monetization platform. Earn $1 per approved clip instantly."/>
+
+  <!-- High-End Fonts & Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+
+  <style>
+    :root {
+      --brand-emerald: #10b981;
+      --brand-dark: #05080d;
+      --brand-surface: #0f172a;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--brand-dark);
+      color: #f8fafc;
+    }
+    .glass-nav {
+      background: rgba(10, 14, 23, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hero-gradient {
+      background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.15) 0%, rgba(5, 8, 13, 1) 70%);
+    }
+    .card-glass {
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(8px);
+    }
+    .card-glass:hover {
+      border-color: rgba(16, 185, 129, 0.4);
+      transform: translateY(-4px);
+      transition: all 0.3s ease;
+    }
+    .text-glow {
+      text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+    .floating { animation: float 4s ease-in-out infinite; }
+    
+    /* Loading States */
+    .loader {
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top: 3px solid var(--brand-emerald);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- NAVIGATION -->
+  <nav class="fixed top-0 left-0 right-0 z-50 glass-nav border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('home-page')">
+        <div class="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
+          <i class="fas fa-play text-white text-xs"></i>
+        </div>
+        <div>
+          <span class="block text-lg font-bold leading-none tracking-tight">GDX TECH</span>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-bold">Build Platform</span>
+        </div>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-8 text-sm font-medium text-gray-400">
+        <a href="#how-it-works" onclick="showPage('home-page')" class="hover:text-emerald-400 transition">How it Works</a>
+        <a href="#" onclick="showPage('creator-guidelines-page')" class="hover:text-emerald-400 transition">Guidelines</a>
+        <a href="#" onclick="showPage('payouts-page')" class="hover:text-emerald-400 transition">Payouts</a>
+        <a href="#" onclick="showPage('blog-page')" class="hover:text-emerald-400 transition">Community</a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="auth-btn-login" onclick="toggleAuthModal()" class="px-5 py-2 text-sm font-semibold hover:text-emerald-400 transition">Sign In</button>
+        <button id="auth-btn-start" onclick="toggleAuthModal()" class="btn-primary px-6 py-2.5 rounded-full text-sm font-bold text-white">Get Started</button>
+        <button id="user-menu-btn" class="hidden flex items-center gap-2 bg-white/5 p-1 pr-4 rounded-full border border-white/10">
+            <img id="user-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" class="w-8 h-8 rounded-full" />
+            <span id="user-display-name" class="text-xs font-bold">Creator</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PAGE CONTENT -->
+  <main>
+    
+    <!-- HERO SECTION -->
+    <div id="home-page" class="page relative min-h-screen flex flex-col justify-center hero-gradient pt-20 overflow-hidden">
+        <!-- Background Elements -->
+        <div class="absolute top-1/4 -left-20 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-1/4 -right-20 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px]"></div>
+
+        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold mb-6">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    NOW PAYING CREATORS WORLDWIDE
+                </div>
+                <h1 class="text-5xl lg:text-7xl font-extrabold leading-[1.1] mb-6">
+                    Turn Your <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Short Videos</span> Into Cash.
+                </h1>
+                <p class="text-gray-400 text-lg lg:text-xl mb-10 max-w-lg leading-relaxed">
+                    Upload 60-second clips, get reviewed in minutes, and earn <span class="text-white font-bold">$1.00 instantly</span> per approved video. No followers required.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button onclick="toggleAuthModal()" class="btn-primary px-10 py-5 rounded-2xl font-bold text-lg flex items-center justify-center gap-3">
+                        Start Uploading <i class="fas fa-arrow-right text-sm"></i>
+                    </button>
+                    <div class="flex items-center gap-4 px-6 py-4">
+                        <div class="flex -space-x-3">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=1" class="w-10 h-10 rounded-full border-2 border-brand-dark" />
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=2" class="w-10 h-10 rounded-full border-2 border-brand-dark" />
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=3" class="w-10 h-10 rounded-full border-2 border-brand-dark" />
+                        </div>
+                        <div class="text-sm">
+                            <p class="font-bold">2.4k+ Creators</p>
+                            <p class="text-gray-500">Earned $45k this month</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative lg:block hidden">
+                <div class="floating relative z-20 rounded-[2.5rem] overflow-hidden border border-white/10 shadow-2xl shadow-emerald-500/20">
+                    <div id="hero-image-container" class="aspect-[4/5] bg-slate-900 flex items-center justify-center overflow-hidden">
+                        <!-- Placeholder while generating -->
+                        <div id="hero-loader" class="flex flex-col items-center gap-4">
+                            <div class="loader"></div>
+                            <p class="text-xs text-gray-500 font-medium uppercase tracking-widest">Generating Visuals</p>
+                        </div>
+                        <img id="hero-image" class="w-full h-full object-cover hidden" src="" />
+                    </div>
+                </div>
+                <!-- Floating Labels -->
+                <div class="absolute -right-6 top-20 bg-emerald-500 text-white p-4 rounded-2xl shadow-xl z-30 font-bold text-center">
+                    <p class="text-xs opacity-80">Payout</p>
+                    <p class="text-2xl">$1.00</p>
+                </div>
+                <div class="absolute -left-10 bottom-20 card-glass p-4 rounded-2xl shadow-xl z-30 flex items-center gap-3 border border-white/10">
+                   <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center"><i class="fas fa-check"></i></div>
+                   <div>
+                       <p class="text-xs font-bold">Approved</p>
+                       <p class="text-[10px] text-gray-400">Just 2 mins ago</p>
+                   </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGO STRIP -->
+        <div class="mt-24 py-10 border-y border-white/5 bg-white/[0.02]">
+            <div class="max-w-7xl mx-auto px-6 flex flex-wrap justify-between items-center opacity-40 grayscale gap-8">
+                <span class="text-2xl font-bold tracking-tighter">CREATOR.CO</span>
+                <span class="text-2xl font-bold tracking-tighter">STREAMLY</span>
+                <span class="text-2xl font-bold tracking-tighter">VOX MEDIA</span>
+                <span class="text-2xl font-bold tracking-tighter">VELOCITY</span>
+                <span class="text-2xl font-bold tracking-tighter">LUMINA</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works" class="page py-32 bg-[#05080d]">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-20">
+                <h2 class="text-emerald-400 font-bold tracking-widest uppercase text-sm mb-4">Streamlined Process</h2>
+                <h3 class="text-4xl lg:text-5xl font-extrabold">Earning is as easy as 1-2-3</h3>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="card-glass p-10 rounded-[2rem] relative group">
+                    <div class="text-6xl font-black text-white/5 absolute top-6 right-8 group-hover:text-emerald-500/10 transition-colors">01</div>
+                    <div class="w-16 h-16 bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center text-2xl mb-8">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-4">Record & Upload</h4>
+                    <p class="text-gray-400 leading-relaxed">Film a 45-90 second video based on our weekly prompts or your own unique creative vision.</p>
+                </div>
+
+                <div class="card-glass p-10 rounded-[2rem] relative group border-emerald-500/20">
+                    <div class="text-6xl font-black text-white/5 absolute top-6 right-8 group-hover:text-emerald-500/10 transition-colors">02</div>
+                    <div class="w-16 h-16 bg-blue-500/10 text-blue-500 rounded-2xl flex items-center justify-center text-2xl mb-8">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-4">Fast AI Review</h4>
+                    <p class="text-gray-400 leading-relaxed">Our hybrid AI and expert review system checks your clip for quality and guidelines within minutes.</p>
+                </div>
+
+                <div class="card-glass p-10 rounded-[2rem] relative group">
+                    <div class="text-6xl font-black text-white/5 absolute top-6 right-8 group-hover:text-emerald-500/10 transition-colors">03</div>
+                    <div class="w-16 h-16 bg-amber-500/10 text-amber-500 rounded-2xl flex items-center justify-center text-2xl mb-8">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-4">Instant Payout</h4>
+                    <p class="text-gray-400 leading-relaxed">Once approved, $1.00 is added to your vault. Withdraw to your favorite wallet at any time.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- OTHER PAGES (HIDDEN BY DEFAULT) -->
+    <section id="creator-guidelines-page" class="page hidden py-32 bg-slate-950">
+        <div class="max-w-3xl mx-auto px-6">
+            <h2 class="text-4xl font-black mb-8">Content Guidelines</h2>
+            <div class="space-y-6 text-gray-300 text-lg leading-relaxed">
+                <div class="p-6 card-glass rounded-2xl border-l-4 border-emerald-500">
+                    <h3 class="font-bold text-white mb-2">Duration</h3>
+                    <p>Videos must be between 45 and 90 seconds. Anything shorter or longer is automatically disqualified.</p>
+                </div>
+                <div class="p-6 card-glass rounded-2xl border-l-4 border-emerald-500">
+                    <h3 class="font-bold text-white mb-2">Originality</h3>
+                    <p>No watermarks, no re-uploads from TikTok/Reels, and no copyrighted background music without rights.</p>
+                </div>
+                <div class="p-6 card-glass rounded-2xl border-l-4 border-emerald-500">
+                    <h3 class="font-bold text-white mb-2">Quality</h3>
+                    <p>Clear lighting and audible sound are mandatory. Vertical (9:16) format preferred.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DASHBOARD (POST-LOGIN) -->
+    <section id="dashboard-page" class="page hidden py-32">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-12">
+                <div>
+                    <h2 class="text-3xl font-black mb-2">Creator Hub</h2>
+                    <p class="text-gray-400">Welcome back! Ready to earn today?</p>
+                </div>
+                <div class="flex gap-4">
+                    <div class="bg-white/5 p-4 rounded-2xl border border-white/10 text-center min-w-[120px]">
+                        <p class="text-[10px] text-gray-500 uppercase font-bold mb-1">Total Earned</p>
+                        <p class="text-2xl font-black text-emerald-400">$124.00</p>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-2xl border border-white/10 text-center min-w-[120px]">
+                        <p class="text-[10px] text-gray-500 uppercase font-bold mb-1">Approved</p>
+                        <p class="text-2xl font-black">124</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- UPLOAD CARD -->
+                <div class="lg:col-span-2 space-y-8">
+                    <div class="bg-emerald-600/10 border-2 border-dashed border-emerald-500/30 rounded-[2.5rem] p-12 text-center">
+                        <div class="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/20">
+                            <i class="fas fa-cloud-upload-alt text-3xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">Drop your video here</h3>
+                        <p class="text-gray-400 mb-8 max-w-sm mx-auto">MP4 or MOV, max 50MB. Make sure it follows the guidelines.</p>
+                        <input type="file" id="video-upload" class="hidden" accept="video/*" onchange="handleFileUpload(this)" />
+                        <label for="video-upload" class="btn-primary inline-flex px-10 py-4 rounded-2xl font-bold cursor-pointer">
+                            Browse Files
+                        </label>
+                    </div>
+                    
+                    <div class="card-glass p-8 rounded-3xl">
+                        <h4 class="font-bold mb-6 flex items-center gap-2">
+                            <i class="fas fa-history text-emerald-500"></i> Recent Activity
+                        </h4>
+                        <div class="space-y-4">
+                            <!-- Mock History -->
+                            <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center text-xs">VID</div>
+                                    <div>
+                                        <p class="text-sm font-bold">Nature_Vlog_01.mp4</p>
+                                        <p class="text-[10px] text-gray-500">Feb 25, 2:30 PM</p>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-[10px] font-bold rounded-full">+$1.00 APPROVED</span>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center text-xs">VID</div>
+                                    <div>
+                                        <p class="text-sm font-bold">Tech_Review_Final.mp4</p>
+                                        <p class="text-[10px] text-gray-500">Feb 24, 11:15 AM</p>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 bg-blue-500/20 text-blue-400 text-[10px] font-bold rounded-full">PENDING REVIEW</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIDEBAR -->
+                <div class="space-y-8">
+                    <div class="card-glass p-8 rounded-3xl bg-gradient-to-br from-indigo-600/20 to-transparent">
+                        <h4 class="font-bold mb-4">Current Prompt</h4>
+                        <p class="text-sm text-gray-400 mb-6 leading-relaxed">
+                            "Show us your tech setup in 60 seconds. Highlight one unique item that makes you productive."
+                        </p>
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span class="text-indigo-400">Reward</span>
+                            <span>$1.00 Bonus</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-glass p-8 rounded-3xl">
+                        <h4 class="font-bold mb-6">Withdraw Earnings</h4>
+                        <div class="bg-white/5 p-4 rounded-xl mb-6">
+                            <p class="text-xs text-gray-500 mb-1">Balance Available</p>
+                            <p class="text-3xl font-black">$42.00</p>
+                        </div>
+                        <button class="w-full py-4 bg-white text-black rounded-2xl font-bold hover:bg-gray-200 transition">
+                            Request Payout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <!-- ─── PROFESSIONAL FOOTER SECTION ─── -->
+<footer class="bg-[#05080d] border-t border-white/5 py-20">
+    <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-12">
+        <!-- Brand & Mission -->
+        <div class="col-span-2">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shadow-lg">
+                    <i class="fas fa-play text-white text-[10px]"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-white">GDX TECH BUILD</span>
+            </div>
+            <p class="text-gray-500 max-w-sm mb-8 leading-relaxed">
+                Empowering the next generation of digital creators with instant monetization, 
+                high-speed reviews, and transparent reward systems.
+            </p>
+            <div class="flex gap-4">
+                <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-emerald-500 hover:text-white transition-all duration-300">
+                    <i class="fab fa-twitter"></i>
+                </a>
+                <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-emerald-500 hover:text-white transition-all duration-300">
+                    <i class="fab fa-instagram"></i>
+                </a>
+                <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-emerald-500 hover:text-white transition-all duration-300">
+                    <i class="fab fa-discord"></i>
+                </a>
+                <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-emerald-500 hover:text-white transition-all duration-300">
+                    <i class="fab fa-youtube"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Navigation Columns -->
+        <div>
+            <h5 class="font-bold mb-6 text-sm uppercase tracking-widest text-gray-400">Platform</h5>
+            <ul class="space-y-4 text-sm text-gray-500 font-medium">
+                <li><a href="#" onclick="showPage('how-it-works')" class="hover:text-emerald-400 transition-colors">How it Works</a></li>
+                <li><a href="#" onclick="showPage('creator-guidelines-page')" class="hover:text-emerald-400 transition-colors">Creator Guidelines</a></li>
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Payout Help</a></li>
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Creator FAQ</a></li>
+            </ul>
+        </div>
+
+        <div>
+            <h5 class="font-bold mb-6 text-sm uppercase tracking-widest text-gray-400">Legal</h5>
+            <ul class="space-y-4 text-sm text-gray-500 font-medium">
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Terms of Service</a></li>
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Privacy Policy</a></li>
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Cookie Policy</a></li>
+                <li><a href="#" class="hover:text-emerald-400 transition-colors">Safety Center</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="max-w-7xl mx-auto px-6 pt-16 mt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+        <p class="text-xs text-gray-600 font-medium order-2 md:order-1">
+            &copy; 2026 GDX Tech Build. All rights reserved. 
+        </p>
+        <div class="flex items-center gap-6 order-1 md:order-2">
+            <span class="flex items-center gap-2 text-[10px] text-gray-600 font-bold uppercase tracking-tighter">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                Network Status: Operational
+            </span>
+            <p class="text-[10px] text-gray-600 font-bold uppercase tracking-widest">
+                Payments via <span class="text-gray-400">StreamPay</span>
+            </p>
+        </div>
+    </div>
+</footer>
